@@ -6,48 +6,48 @@
 `).filter(e=>e.startsWith(`data:`)).map(e=>e.slice(5).trimStart()).join(`
 `);if(r===``)continue;let i;try{i=JSON.parse(r)}catch{throw new e(`bad_stream`,`El servidor mandó un evento que no es JSON.`)}if(!t(i))throw new e(`bad_stream`,`El servidor mandó un evento con formato inesperado.`);a.push(i)}return{events:a,rest:i}}function r(e){if(typeof e!=`object`||!e)return!1;let t=e.error;if(typeof t!=`object`||!t)return!1;let n=t;return typeof n.code==`string`&&typeof n.message==`string`}async function i(t){let n;try{n=await t.json()}catch{n=null}return r(n)?new e(n.error.code,n.error.message):new e(`http_error`,`El servidor respondió ${t.status}.`)}async function a(t,n,r){let i=new AbortController,a=setTimeout(()=>i.abort(),r);try{return await fetch(t,{method:`POST`,headers:{"Content-Type":`application/json`},body:JSON.stringify(n),signal:i.signal})}catch(t){throw t instanceof DOMException&&t.name===`AbortError`?new e(`timeout`,`El servidor tardó demasiado en responder.`):new e(`network_error`,`No se pudo conectar con el servidor.`)}finally{clearTimeout(a)}}async function*o(t,r,o=15e3){let s=await a(`${t}/chat/stream`,r,o);if(!s.ok)throw await i(s);if(s.body===null)throw new e(`bad_stream`,`La respuesta no trae cuerpo.`);let c=s.body.getReader(),l=new TextDecoder,u=``,d=!1;try{for(;;){let{done:e,value:t}=await c.read();if(e)break;u+=l.decode(t,{stream:!0});let r=n(u);u=r.rest;for(let e of r.events)(e.type===`done`||e.type===`error`)&&(d=!0),yield e}}catch(t){throw t instanceof e?t:new e(`network_error`,`Se cortó la conexión durante la respuesta.`)}if(!d)throw new e(`stream_ended_early`,`La respuesta terminó antes de tiempo.`)}var s=2e3,c={timeout:`El servidor tardó demasiado. Probá de nuevo en un momento.`,network_error:`No pude conectarme. Revisá tu conexión e intentá otra vez.`,llm_unavailable:`Estoy sobrecargado ahora mismo. Probá de nuevo en un minuto.`,stream_ended_early:`La respuesta se cortó. Probá de nuevo.`};function l(t){return t instanceof e?c[t.code]??t.message:`Ocurrió un error inesperado.`}function u(e){throw Error(`Evento sin manejar: ${JSON.stringify(e)}`)}function d(e,t){let n=[];return async function(r){e.addUserMessage(r),e.startAssistantMessage();let i=``,a=!1;try{let s={question:r,history:n.slice(-10)};for await(let n of o(t,s))switch(n.type){case`token`:i+=n.text,e.appendToken(n.text);break;case`replace`:i=n.text,e.replaceAnswer(n.text);break;case`sources`:e.setSources(n.sources);break;case`error`:a=!0,e.showError(c[n.code]??n.message);break;case`done`:break;default:u(n)}}catch(t){a=!0,e.showError(l(t))}finally{e.finish()}!a&&i!==``&&(n.push({role:`user`,content:r}),n.push({role:`assistant`,content:i.slice(0,s)}))}}function f(e=document){let t=(e.currentScript??e.querySelector(`script[data-api]`))?.getAttribute(`data-api`);if(!t)return null;try{let e=new URL(t);if(e.protocol!==`http:`&&e.protocol!==`https:`)return null}catch{return null}return t.replace(/\/+$/,``)}var p=`
   <style>
-  :host { all: initial; }
+  /* Paleta del portfolio (index.html :root). Siempre oscuro, como el sitio. */
+  :host { all: initial;
+    --bg: #0c1f17; --surface: #12291f; --text: #e6f2ea; --muted: #9bb7a7;
+    --line: #1f3d2f; --accent: #b794ff; --accent-soft: #2a2342; --chip: #173226;
+    --on-accent: #0c1f17; }
   * { box-sizing: border-box; font-family: system-ui, sans-serif; }
   .bubble {
     position: fixed; right: 16px; bottom: 16px; z-index: 2147483647;
     width: 56px; height: 56px; border: 0; border-radius: 50%;
-    background: #2563eb; color: #fff; font-size: 24px; cursor: pointer;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    background: var(--accent); color: var(--on-accent); font-size: 24px; cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
   }
   .panel {
     position: fixed; right: 16px; bottom: 84px; z-index: 2147483647;
     width: min(380px, calc(100vw - 32px)); height: min(560px, calc(100vh - 110px));
     display: flex; flex-direction: column; overflow: hidden;
-    background: #fff; color: #111; border: 1px solid #d1d5db; border-radius: 12px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+    background: var(--surface); color: var(--text); border: 1px solid var(--line);
+    border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   }
   .panel[hidden] { display: none; }
   header { display: flex; justify-content: space-between; align-items: center;
-    padding: 12px 16px; background: #2563eb; color: #fff; font-weight: 600; }
+    padding: 12px 16px; background: var(--accent-soft); color: var(--accent);
+    border-bottom: 1px solid var(--line); font-weight: 600; }
   header button { background: none; border: 0; color: inherit; font-size: 20px; cursor: pointer; }
   .messages { flex: 1; overflow-y: auto; padding: 12px; display: flex;
     flex-direction: column; gap: 8px; }
   .msg { max-width: 85%; padding: 8px 12px; border-radius: 12px; white-space: pre-wrap;
     overflow-wrap: anywhere; font-size: 14px; line-height: 1.4; }
-  .msg.user { align-self: flex-end; background: #2563eb; color: #fff; }
-  .msg.assistant { align-self: flex-start; background: #f3f4f6; }
-  .msg.error { align-self: flex-start; background: #fee2e2; color: #991b1b; }
-  .sources { align-self: flex-start; font-size: 12px; color: #6b7280; }
-  .typing { padding: 0 16px 8px; font-size: 12px; color: #6b7280; }
+  .msg.user { align-self: flex-end; background: var(--accent); color: var(--on-accent); }
+  .msg.assistant { align-self: flex-start; background: var(--chip); color: var(--text); }
+  .msg.error { align-self: flex-start; background: #3b1f24; color: #fca5a5; }
+  .sources { align-self: flex-start; font-size: 12px; color: var(--muted); }
+  .typing { padding: 0 16px 8px; font-size: 12px; color: var(--muted); }
   .typing[hidden] { display: none; }
-  form { display: flex; gap: 8px; padding: 12px; border-top: 1px solid #e5e7eb; }
-  input { flex: 1; padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 8px;
-    font-size: 14px; }
-  form button { padding: 8px 14px; border: 0; border-radius: 8px;
-    background: #2563eb; color: #fff; cursor: pointer; }
+  form { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); }
+  input { flex: 1; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--bg); color: var(--text); font-size: 14px; }
+  input::placeholder { color: var(--muted); }
+  form button { padding: 8px 14px; border: 0; border-radius: 8px; font-weight: 600;
+    background: var(--accent); color: var(--on-accent); cursor: pointer; }
   button:disabled, input:disabled { opacity: 0.6; cursor: not-allowed; }
-  :focus-visible { outline: 2px solid #f59e0b; outline-offset: 2px; }
-  @media (prefers-color-scheme: dark) {
-    .panel { background: #1f2937; color: #f9fafb; border-color: #374151; }
-    .msg.assistant { background: #374151; }
-    input { background: #111827; color: #f9fafb; border-color: #4b5563; }
-    form { border-top-color: #374151; }
-  }
+  :focus-visible { outline: 2px solid #7fe0a6; outline-offset: 2px; }
 </style>
   <button class="bubble" type="button" aria-label="Abrir chat" aria-expanded="false">💬</button>
   <section class="panel" role="dialog" aria-label="Chat con el asistente de Victor" hidden>
